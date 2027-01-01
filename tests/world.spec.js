@@ -1,0 +1,33 @@
+import {test,expect} from '@playwright/test';
+test('birthday story and interactions',async({page},testInfo)=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text()+' '+m.location().url)});page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
+ await page.goto('/');
+ await page.evaluate(()=>document.fonts.ready);
+ await page.screenshot({path:testInfo.outputPath('welcome.png'),animations:'disabled'});
+ await expect(page.getByRole('heading',{name:/A Little World for Her/})).toBeVisible();
+ await expect(page.locator('.portrait-arch img')).toHaveJSProperty('complete',true);
+ await page.getByRole('button',{name:'Switch to dark theme'}).click();
+ await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+ await page.getByRole('button',{name:'Switch to light theme'}).click();
+ await page.getByRole('button',{name:'Play music'}).click();
+ await expect(page.getByRole('button',{name:'Pause music'})).toBeVisible();
+ await page.getByRole('button',{name:'Pause music'}).click();
+ await page.getByRole('button',{name:/Open Your Surprise/}).click();
+ await expect(page.getByRole('heading',{name:'Happy 18th Birthday',exact:true})).toBeInViewport();
+ await page.getByRole('button',{name:'Make a Wish ♡'}).click();
+ await expect(page.getByText(/May every wish you make today/)).toBeVisible();
+ await expect(page.locator('.candle')).toHaveCount(18);
+ await page.getByRole('button',{name:'Enlarge photo 3'}).click();
+ await expect(page.getByRole('dialog')).toBeVisible();
+ await page.getByRole('button',{name:'Close enlarged photo'}).click();
+ await expect(page.getByRole('dialog')).not.toBeVisible();
+ await page.getByRole('button',{name:'Reveal reason 1',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Your beautiful smile.'})).toHaveAttribute('aria-pressed','true');
+ await page.getByRole('button',{name:'Open My Letter ♡',exact:true}).click();
+ await expect(page.getByText(/Happy 18th birthday, my favourite person/)).toBeVisible();
+ await page.getByRole('button',{name:/Replay Our Little World/}).click();
+ await expect(page.getByRole('heading',{name:/A Little World for Her/})).toBeInViewport();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+ expect(errors).toEqual([]);
+});
+
